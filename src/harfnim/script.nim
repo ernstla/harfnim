@@ -19,370 +19,365 @@ proc tag*(s: Script): Tag =
 proc `==`*(a, b: Script): bool =
   ## True when both scripts hold the same tag.
   uint32(a) == uint32(b)
-template scriptTag(a, b, c, d: char): Script =
-  # Fold script constants without launching the compiler for each tag.
-  Script(Tag((uint32(a) shl 24) or (uint32(b) shl 16) or
-    (uint32(c) shl 8) or uint32(d)))
-
-const Common*: Script = scriptTag('Z', 'y', 'y', 'y')
+const Common*: Script = Script(tagFromStr("Zyyy"))
     ## Common script (Zyyy).
-const Inherited*: Script = scriptTag('Z', 'i', 'n', 'h')
+const Inherited*: Script = Script(tagFromStr("Zinh"))
     ## Inherited script (Zinh).
-const Arabic*: Script = scriptTag('A', 'r', 'a', 'b')
+const Arabic*: Script = Script(tagFromStr("Arab"))
     ## Arabic script (Arab).
-const Armenian*: Script = scriptTag('A', 'r', 'm', 'n')
+const Armenian*: Script = Script(tagFromStr("Armn"))
     ## Armenian script (Armn).
-const Bengali*: Script = scriptTag('B', 'e', 'n', 'g')
+const Bengali*: Script = Script(tagFromStr("Beng"))
     ## Bengali script (Beng).
-const Cyrillic*: Script = scriptTag('C', 'y', 'r', 'l')
+const Cyrillic*: Script = Script(tagFromStr("Cyrl"))
     ## Cyrillic script (Cyrl).
-const Devanagari*: Script = scriptTag('D', 'e', 'v', 'a')
+const Devanagari*: Script = Script(tagFromStr("Deva"))
     ## Devanagari script (Deva).
-const Georgian*: Script = scriptTag('G', 'e', 'o', 'r')
+const Georgian*: Script = Script(tagFromStr("Geor"))
     ## Georgian script (Geor).
-const Greek*: Script = scriptTag('G', 'r', 'e', 'k')
+const Greek*: Script = Script(tagFromStr("Grek"))
     ## Greek script (Grek).
-const Gujarati*: Script = scriptTag('G', 'u', 'j', 'r')
+const Gujarati*: Script = Script(tagFromStr("Gujr"))
     ## Gujarati script (Gujr).
-const Gurmukhi*: Script = scriptTag('G', 'u', 'r', 'u')
+const Gurmukhi*: Script = Script(tagFromStr("Guru"))
     ## Gurmukhi script (Guru).
-const Hangul*: Script = scriptTag('H', 'a', 'n', 'g')
+const Hangul*: Script = Script(tagFromStr("Hang"))
     ## Hangul script (Hang).
-const Han*: Script = scriptTag('H', 'a', 'n', 'i')
+const Han*: Script = Script(tagFromStr("Hani"))
     ## Han script (Hani).
-const Hebrew*: Script = scriptTag('H', 'e', 'b', 'r')
+const Hebrew*: Script = Script(tagFromStr("Hebr"))
     ## Hebrew script (Hebr).
-const Hiragana*: Script = scriptTag('H', 'i', 'r', 'a')
+const Hiragana*: Script = Script(tagFromStr("Hira"))
     ## Hiragana script (Hira).
-const Kannada*: Script = scriptTag('K', 'n', 'd', 'a')
+const Kannada*: Script = Script(tagFromStr("Knda"))
     ## Kannada script (Knda).
-const Katakana*: Script = scriptTag('K', 'a', 'n', 'a')
+const Katakana*: Script = Script(tagFromStr("Kana"))
     ## Katakana script (Kana).
-const Lao*: Script = scriptTag('L', 'a', 'o', 'o')
+const Lao*: Script = Script(tagFromStr("Laoo"))
     ## Lao script (Laoo).
-const Latin*: Script = scriptTag('L', 'a', 't', 'n')
+const Latin*: Script = Script(tagFromStr("Latn"))
     ## Latin script (Latn).
-const Malayalam*: Script = scriptTag('M', 'l', 'y', 'm')
+const Malayalam*: Script = Script(tagFromStr("Mlym"))
     ## Malayalam script (Mlym).
-const Oriya*: Script = scriptTag('O', 'r', 'y', 'a')
+const Oriya*: Script = Script(tagFromStr("Orya"))
     ## Oriya script (Orya).
-const Tamil*: Script = scriptTag('T', 'a', 'm', 'l')
+const Tamil*: Script = Script(tagFromStr("Taml"))
     ## Tamil script (Taml).
-const Telugu*: Script = scriptTag('T', 'e', 'l', 'u')
+const Telugu*: Script = Script(tagFromStr("Telu"))
     ## Telugu script (Telu).
-const Thai*: Script = scriptTag('T', 'h', 'a', 'i')
+const Thai*: Script = Script(tagFromStr("Thai"))
     ## Thai script (Thai).
-const Tibetan*: Script = scriptTag('T', 'i', 'b', 't')
+const Tibetan*: Script = Script(tagFromStr("Tibt"))
     ## Tibetan script (Tibt).
-const Bopomofo*: Script = scriptTag('B', 'o', 'p', 'o')
+const Bopomofo*: Script = Script(tagFromStr("Bopo"))
     ## Bopomofo script (Bopo).
-const Braille*: Script = scriptTag('B', 'r', 'a', 'i')
+const Braille*: Script = Script(tagFromStr("Brai"))
     ## Braille script (Brai).
-const CanadianSyllabics*: Script = scriptTag('C', 'a', 'n', 's')
+const CanadianSyllabics*: Script = Script(tagFromStr("Cans"))
     ## Canadian Syllabics script (Cans).
-const Cherokee*: Script = scriptTag('C', 'h', 'e', 'r')
+const Cherokee*: Script = Script(tagFromStr("Cher"))
     ## Cherokee script (Cher).
-const Ethiopic*: Script = scriptTag('E', 't', 'h', 'i')
+const Ethiopic*: Script = Script(tagFromStr("Ethi"))
     ## Ethiopic script (Ethi).
-const Khmer*: Script = scriptTag('K', 'h', 'm', 'r')
+const Khmer*: Script = Script(tagFromStr("Khmr"))
     ## Khmer script (Khmr).
-const Mongolian*: Script = scriptTag('M', 'o', 'n', 'g')
+const Mongolian*: Script = Script(tagFromStr("Mong"))
     ## Mongolian script (Mong).
-const Myanmar*: Script = scriptTag('M', 'y', 'm', 'r')
+const Myanmar*: Script = Script(tagFromStr("Mymr"))
     ## Myanmar script (Mymr).
-const Ogham*: Script = scriptTag('O', 'g', 'a', 'm')
+const Ogham*: Script = Script(tagFromStr("Ogam"))
     ## Ogham script (Ogam).
-const Runic*: Script = scriptTag('R', 'u', 'n', 'r')
+const Runic*: Script = Script(tagFromStr("Runr"))
     ## Runic script (Runr).
-const Sinhala*: Script = scriptTag('S', 'i', 'n', 'h')
+const Sinhala*: Script = Script(tagFromStr("Sinh"))
     ## Sinhala script (Sinh).
-const Syriac*: Script = scriptTag('S', 'y', 'r', 'c')
+const Syriac*: Script = Script(tagFromStr("Syrc"))
     ## Syriac script (Syrc).
-const Thaana*: Script = scriptTag('T', 'h', 'a', 'a')
+const Thaana*: Script = Script(tagFromStr("Thaa"))
     ## Thaana script (Thaa).
-const Yi*: Script = scriptTag('Y', 'i', 'i', 'i')
+const Yi*: Script = Script(tagFromStr("Yiii"))
     ## Yi script (Yiii).
-const Deseret*: Script = scriptTag('D', 's', 'r', 't')
+const Deseret*: Script = Script(tagFromStr("Dsrt"))
     ## Deseret script (Dsrt).
-const Gothic*: Script = scriptTag('G', 'o', 't', 'h')
+const Gothic*: Script = Script(tagFromStr("Goth"))
     ## Gothic script (Goth).
-const OldItalic*: Script = scriptTag('I', 't', 'a', 'l')
+const OldItalic*: Script = Script(tagFromStr("Ital"))
     ## Old Italic script (Ital).
-const Buhid*: Script = scriptTag('B', 'u', 'h', 'd')
+const Buhid*: Script = Script(tagFromStr("Buhd"))
     ## Buhid script (Buhd).
-const Hanunoo*: Script = scriptTag('H', 'a', 'n', 'o')
+const Hanunoo*: Script = Script(tagFromStr("Hano"))
     ## Hanunoo script (Hano).
-const Tagalog*: Script = scriptTag('T', 'g', 'l', 'g')
+const Tagalog*: Script = Script(tagFromStr("Tglg"))
     ## Tagalog script (Tglg).
-const Tagbanwa*: Script = scriptTag('T', 'a', 'g', 'b')
+const Tagbanwa*: Script = Script(tagFromStr("Tagb"))
     ## Tagbanwa script (Tagb).
-const Cypriot*: Script = scriptTag('C', 'p', 'r', 't')
+const Cypriot*: Script = Script(tagFromStr("Cprt"))
     ## Cypriot script (Cprt).
-const Limbu*: Script = scriptTag('L', 'i', 'm', 'b')
+const Limbu*: Script = Script(tagFromStr("Limb"))
     ## Limbu script (Limb).
-const LinearB*: Script = scriptTag('L', 'i', 'n', 'b')
+const LinearB*: Script = Script(tagFromStr("Linb"))
     ## Linear B script (Linb).
-const Osmanya*: Script = scriptTag('O', 's', 'm', 'a')
+const Osmanya*: Script = Script(tagFromStr("Osma"))
     ## Osmanya script (Osma).
-const Shavian*: Script = scriptTag('S', 'h', 'a', 'w')
+const Shavian*: Script = Script(tagFromStr("Shaw"))
     ## Shavian script (Shaw).
-const TaiLe*: Script = scriptTag('T', 'a', 'l', 'e')
+const TaiLe*: Script = Script(tagFromStr("Tale"))
     ## Tai Le script (Tale).
-const Ugaritic*: Script = scriptTag('U', 'g', 'a', 'r')
+const Ugaritic*: Script = Script(tagFromStr("Ugar"))
     ## Ugaritic script (Ugar).
-const Buginese*: Script = scriptTag('B', 'u', 'g', 'i')
+const Buginese*: Script = Script(tagFromStr("Bugi"))
     ## Buginese script (Bugi).
-const Coptic*: Script = scriptTag('C', 'o', 'p', 't')
+const Coptic*: Script = Script(tagFromStr("Copt"))
     ## Coptic script (Copt).
-const Glagolitic*: Script = scriptTag('G', 'l', 'a', 'g')
+const Glagolitic*: Script = Script(tagFromStr("Glag"))
     ## Glagolitic script (Glag).
-const Kharoshthi*: Script = scriptTag('K', 'h', 'a', 'r')
+const Kharoshthi*: Script = Script(tagFromStr("Khar"))
     ## Kharoshthi script (Khar).
-const NewTaiLue*: Script = scriptTag('T', 'a', 'l', 'u')
+const NewTaiLue*: Script = Script(tagFromStr("Talu"))
     ## New Tai Lue script (Talu).
-const OldPersian*: Script = scriptTag('X', 'p', 'e', 'o')
+const OldPersian*: Script = Script(tagFromStr("Xpeo"))
     ## Old Persian script (Xpeo).
-const SylotiNagri*: Script = scriptTag('S', 'y', 'l', 'o')
+const SylotiNagri*: Script = Script(tagFromStr("Sylo"))
     ## Syloti Nagri script (Sylo).
-const Tifinagh*: Script = scriptTag('T', 'f', 'n', 'g')
+const Tifinagh*: Script = Script(tagFromStr("Tfng"))
     ## Tifinagh script (Tfng).
-const Unknown*: Script = scriptTag('Z', 'z', 'z', 'z')
+const Unknown*: Script = Script(tagFromStr("Zzzz"))
     ## Unknown script (Zzzz).
-const Balinese*: Script = scriptTag('B', 'a', 'l', 'i')
+const Balinese*: Script = Script(tagFromStr("Bali"))
     ## Balinese script (Bali).
-const Cuneiform*: Script = scriptTag('X', 's', 'u', 'x')
+const Cuneiform*: Script = Script(tagFromStr("Xsux"))
     ## Cuneiform script (Xsux).
-const Nko*: Script = scriptTag('N', 'k', 'o', 'o')
+const Nko*: Script = Script(tagFromStr("Nkoo"))
     ## Nko script (Nkoo).
-const PhagsPa*: Script = scriptTag('P', 'h', 'a', 'g')
+const PhagsPa*: Script = Script(tagFromStr("Phag"))
     ## Phags Pa script (Phag).
-const Phoenician*: Script = scriptTag('P', 'h', 'n', 'x')
+const Phoenician*: Script = Script(tagFromStr("Phnx"))
     ## Phoenician script (Phnx).
-const Carian*: Script = scriptTag('C', 'a', 'r', 'i')
+const Carian*: Script = Script(tagFromStr("Cari"))
     ## Carian script (Cari).
-const Cham*: Script = scriptTag('C', 'h', 'a', 'm')
+const Cham*: Script = Script(tagFromStr("Cham"))
     ## Cham script (Cham).
-const KayahLi*: Script = scriptTag('K', 'a', 'l', 'i')
+const KayahLi*: Script = Script(tagFromStr("Kali"))
     ## Kayah Li script (Kali).
-const Lepcha*: Script = scriptTag('L', 'e', 'p', 'c')
+const Lepcha*: Script = Script(tagFromStr("Lepc"))
     ## Lepcha script (Lepc).
-const Lycian*: Script = scriptTag('L', 'y', 'c', 'i')
+const Lycian*: Script = Script(tagFromStr("Lyci"))
     ## Lycian script (Lyci).
-const Lydian*: Script = scriptTag('L', 'y', 'd', 'i')
+const Lydian*: Script = Script(tagFromStr("Lydi"))
     ## Lydian script (Lydi).
-const OlChiki*: Script = scriptTag('O', 'l', 'c', 'k')
+const OlChiki*: Script = Script(tagFromStr("Olck"))
     ## Ol Chiki script (Olck).
-const Rejang*: Script = scriptTag('R', 'j', 'n', 'g')
+const Rejang*: Script = Script(tagFromStr("Rjng"))
     ## Rejang script (Rjng).
-const Saurashtra*: Script = scriptTag('S', 'a', 'u', 'r')
+const Saurashtra*: Script = Script(tagFromStr("Saur"))
     ## Saurashtra script (Saur).
-const Sundanese*: Script = scriptTag('S', 'u', 'n', 'd')
+const Sundanese*: Script = Script(tagFromStr("Sund"))
     ## Sundanese script (Sund).
-const Vai*: Script = scriptTag('V', 'a', 'i', 'i')
+const Vai*: Script = Script(tagFromStr("Vaii"))
     ## Vai script (Vaii).
-const Avestan*: Script = scriptTag('A', 'v', 's', 't')
+const Avestan*: Script = Script(tagFromStr("Avst"))
     ## Avestan script (Avst).
-const Bamum*: Script = scriptTag('B', 'a', 'm', 'u')
+const Bamum*: Script = Script(tagFromStr("Bamu"))
     ## Bamum script (Bamu).
-const EgyptianHieroglyphs*: Script = scriptTag('E', 'g', 'y', 'p')
+const EgyptianHieroglyphs*: Script = Script(tagFromStr("Egyp"))
     ## Egyptian Hieroglyphs script (Egyp).
-const ImperialAramaic*: Script = scriptTag('A', 'r', 'm', 'i')
+const ImperialAramaic*: Script = Script(tagFromStr("Armi"))
     ## Imperial Aramaic script (Armi).
-const InscriptionalPahlavi*: Script = scriptTag('P', 'h', 'l', 'i')
+const InscriptionalPahlavi*: Script = Script(tagFromStr("Phli"))
     ## Inscriptional Pahlavi script (Phli).
-const InscriptionalParthian*: Script = scriptTag('P', 'r', 't', 'i')
+const InscriptionalParthian*: Script = Script(tagFromStr("Prti"))
     ## Inscriptional Parthian script (Prti).
-const Javanese*: Script = scriptTag('J', 'a', 'v', 'a')
+const Javanese*: Script = Script(tagFromStr("Java"))
     ## Javanese script (Java).
-const Kaithi*: Script = scriptTag('K', 't', 'h', 'i')
+const Kaithi*: Script = Script(tagFromStr("Kthi"))
     ## Kaithi script (Kthi).
-const Lisu*: Script = scriptTag('L', 'i', 's', 'u')
+const Lisu*: Script = Script(tagFromStr("Lisu"))
     ## Lisu script (Lisu).
-const MeeteiMayek*: Script = scriptTag('M', 't', 'e', 'i')
+const MeeteiMayek*: Script = Script(tagFromStr("Mtei"))
     ## Meetei Mayek script (Mtei).
-const OldSouthArabian*: Script = scriptTag('S', 'a', 'r', 'b')
+const OldSouthArabian*: Script = Script(tagFromStr("Sarb"))
     ## Old South Arabian script (Sarb).
-const OldTurkic*: Script = scriptTag('O', 'r', 'k', 'h')
+const OldTurkic*: Script = Script(tagFromStr("Orkh"))
     ## Old Turkic script (Orkh).
-const Samaritan*: Script = scriptTag('S', 'a', 'm', 'r')
+const Samaritan*: Script = Script(tagFromStr("Samr"))
     ## Samaritan script (Samr).
-const TaiTham*: Script = scriptTag('L', 'a', 'n', 'a')
+const TaiTham*: Script = Script(tagFromStr("Lana"))
     ## Tai Tham script (Lana).
-const TaiViet*: Script = scriptTag('T', 'a', 'v', 't')
+const TaiViet*: Script = Script(tagFromStr("Tavt"))
     ## Tai Viet script (Tavt).
-const Batak*: Script = scriptTag('B', 'a', 't', 'k')
+const Batak*: Script = Script(tagFromStr("Batk"))
     ## Batak script (Batk).
-const Brahmi*: Script = scriptTag('B', 'r', 'a', 'h')
+const Brahmi*: Script = Script(tagFromStr("Brah"))
     ## Brahmi script (Brah).
-const Mandaic*: Script = scriptTag('M', 'a', 'n', 'd')
+const Mandaic*: Script = Script(tagFromStr("Mand"))
     ## Mandaic script (Mand).
-const Chakma*: Script = scriptTag('C', 'a', 'k', 'm')
+const Chakma*: Script = Script(tagFromStr("Cakm"))
     ## Chakma script (Cakm).
-const MeroiticCursive*: Script = scriptTag('M', 'e', 'r', 'c')
+const MeroiticCursive*: Script = Script(tagFromStr("Merc"))
     ## Meroitic Cursive script (Merc).
-const MeroiticHieroglyphs*: Script = scriptTag('M', 'e', 'r', 'o')
+const MeroiticHieroglyphs*: Script = Script(tagFromStr("Mero"))
     ## Meroitic Hieroglyphs script (Mero).
-const Miao*: Script = scriptTag('P', 'l', 'r', 'd')
+const Miao*: Script = Script(tagFromStr("Plrd"))
     ## Miao script (Plrd).
-const Sharada*: Script = scriptTag('S', 'h', 'r', 'd')
+const Sharada*: Script = Script(tagFromStr("Shrd"))
     ## Sharada script (Shrd).
-const SoraSompeng*: Script = scriptTag('S', 'o', 'r', 'a')
+const SoraSompeng*: Script = Script(tagFromStr("Sora"))
     ## Sora Sompeng script (Sora).
-const Takri*: Script = scriptTag('T', 'a', 'k', 'r')
+const Takri*: Script = Script(tagFromStr("Takr"))
     ## Takri script (Takr).
-const BassaVah*: Script = scriptTag('B', 'a', 's', 's')
+const BassaVah*: Script = Script(tagFromStr("Bass"))
     ## Bassa Vah script (Bass).
-const CaucasianAlbanian*: Script = scriptTag('A', 'g', 'h', 'b')
+const CaucasianAlbanian*: Script = Script(tagFromStr("Aghb"))
     ## Caucasian Albanian script (Aghb).
-const Duployan*: Script = scriptTag('D', 'u', 'p', 'l')
+const Duployan*: Script = Script(tagFromStr("Dupl"))
     ## Duployan script (Dupl).
-const Elbasan*: Script = scriptTag('E', 'l', 'b', 'a')
+const Elbasan*: Script = Script(tagFromStr("Elba"))
     ## Elbasan script (Elba).
-const Grantha*: Script = scriptTag('G', 'r', 'a', 'n')
+const Grantha*: Script = Script(tagFromStr("Gran"))
     ## Grantha script (Gran).
-const Khojki*: Script = scriptTag('K', 'h', 'o', 'j')
+const Khojki*: Script = Script(tagFromStr("Khoj"))
     ## Khojki script (Khoj).
-const Khudawadi*: Script = scriptTag('S', 'i', 'n', 'd')
+const Khudawadi*: Script = Script(tagFromStr("Sind"))
     ## Khudawadi script (Sind).
-const LinearA*: Script = scriptTag('L', 'i', 'n', 'a')
+const LinearA*: Script = Script(tagFromStr("Lina"))
     ## Linear A script (Lina).
-const Mahajani*: Script = scriptTag('M', 'a', 'h', 'j')
+const Mahajani*: Script = Script(tagFromStr("Mahj"))
     ## Mahajani script (Mahj).
-const Manichaean*: Script = scriptTag('M', 'a', 'n', 'i')
+const Manichaean*: Script = Script(tagFromStr("Mani"))
     ## Manichaean script (Mani).
-const MendeKikakui*: Script = scriptTag('M', 'e', 'n', 'd')
+const MendeKikakui*: Script = Script(tagFromStr("Mend"))
     ## Mende Kikakui script (Mend).
-const Modi*: Script = scriptTag('M', 'o', 'd', 'i')
+const Modi*: Script = Script(tagFromStr("Modi"))
     ## Modi script (Modi).
-const Mro*: Script = scriptTag('M', 'r', 'o', 'o')
+const Mro*: Script = Script(tagFromStr("Mroo"))
     ## Mro script (Mroo).
-const Nabataean*: Script = scriptTag('N', 'b', 'a', 't')
+const Nabataean*: Script = Script(tagFromStr("Nbat"))
     ## Nabataean script (Nbat).
-const OldNorthArabian*: Script = scriptTag('N', 'a', 'r', 'b')
+const OldNorthArabian*: Script = Script(tagFromStr("Narb"))
     ## Old North Arabian script (Narb).
-const OldPermic*: Script = scriptTag('P', 'e', 'r', 'm')
+const OldPermic*: Script = Script(tagFromStr("Perm"))
     ## Old Permic script (Perm).
-const PahawhHmong*: Script = scriptTag('H', 'm', 'n', 'g')
+const PahawhHmong*: Script = Script(tagFromStr("Hmng"))
     ## Pahawh Hmong script (Hmng).
-const Palmyrene*: Script = scriptTag('P', 'a', 'l', 'm')
+const Palmyrene*: Script = Script(tagFromStr("Palm"))
     ## Palmyrene script (Palm).
-const PauCinHau*: Script = scriptTag('P', 'a', 'u', 'c')
+const PauCinHau*: Script = Script(tagFromStr("Pauc"))
     ## Pau Cin Hau script (Pauc).
-const PsalterPahlavi*: Script = scriptTag('P', 'h', 'l', 'p')
+const PsalterPahlavi*: Script = Script(tagFromStr("Phlp"))
     ## Psalter Pahlavi script (Phlp).
-const Siddham*: Script = scriptTag('S', 'i', 'd', 'd')
+const Siddham*: Script = Script(tagFromStr("Sidd"))
     ## Siddham script (Sidd).
-const Tirhuta*: Script = scriptTag('T', 'i', 'r', 'h')
+const Tirhuta*: Script = Script(tagFromStr("Tirh"))
     ## Tirhuta script (Tirh).
-const WarangCiti*: Script = scriptTag('W', 'a', 'r', 'a')
+const WarangCiti*: Script = Script(tagFromStr("Wara"))
     ## Warang Citi script (Wara).
-const Ahom*: Script = scriptTag('A', 'h', 'o', 'm')
+const Ahom*: Script = Script(tagFromStr("Ahom"))
     ## Ahom script (Ahom).
-const AnatolianHieroglyphs*: Script = scriptTag('H', 'l', 'u', 'w')
+const AnatolianHieroglyphs*: Script = Script(tagFromStr("Hluw"))
     ## Anatolian Hieroglyphs script (Hluw).
-const Hatran*: Script = scriptTag('H', 'a', 't', 'r')
+const Hatran*: Script = Script(tagFromStr("Hatr"))
     ## Hatran script (Hatr).
-const Multani*: Script = scriptTag('M', 'u', 'l', 't')
+const Multani*: Script = Script(tagFromStr("Mult"))
     ## Multani script (Mult).
-const OldHungarian*: Script = scriptTag('H', 'u', 'n', 'g')
+const OldHungarian*: Script = Script(tagFromStr("Hung"))
     ## Old Hungarian script (Hung).
-const Signwriting*: Script = scriptTag('S', 'g', 'n', 'w')
+const Signwriting*: Script = Script(tagFromStr("Sgnw"))
     ## Signwriting script (Sgnw).
-const Adlam*: Script = scriptTag('A', 'd', 'l', 'm')
+const Adlam*: Script = Script(tagFromStr("Adlm"))
     ## Adlam script (Adlm).
-const Bhaiksuki*: Script = scriptTag('B', 'h', 'k', 's')
+const Bhaiksuki*: Script = Script(tagFromStr("Bhks"))
     ## Bhaiksuki script (Bhks).
-const Marchen*: Script = scriptTag('M', 'a', 'r', 'c')
+const Marchen*: Script = Script(tagFromStr("Marc"))
     ## Marchen script (Marc).
-const Osage*: Script = scriptTag('O', 's', 'g', 'e')
+const Osage*: Script = Script(tagFromStr("Osge"))
     ## Osage script (Osge).
-const Tangut*: Script = scriptTag('T', 'a', 'n', 'g')
+const Tangut*: Script = Script(tagFromStr("Tang"))
     ## Tangut script (Tang).
-const Newa*: Script = scriptTag('N', 'e', 'w', 'a')
+const Newa*: Script = Script(tagFromStr("Newa"))
     ## Newa script (Newa).
-const MasaramGondi*: Script = scriptTag('G', 'o', 'n', 'm')
+const MasaramGondi*: Script = Script(tagFromStr("Gonm"))
     ## Masaram Gondi script (Gonm).
-const Nushu*: Script = scriptTag('N', 's', 'h', 'u')
+const Nushu*: Script = Script(tagFromStr("Nshu"))
     ## Nushu script (Nshu).
-const Soyombo*: Script = scriptTag('S', 'o', 'y', 'o')
+const Soyombo*: Script = Script(tagFromStr("Soyo"))
     ## Soyombo script (Soyo).
-const ZanabazarSquare*: Script = scriptTag('Z', 'a', 'n', 'b')
+const ZanabazarSquare*: Script = Script(tagFromStr("Zanb"))
     ## Zanabazar Square script (Zanb).
-const Dogra*: Script = scriptTag('D', 'o', 'g', 'r')
+const Dogra*: Script = Script(tagFromStr("Dogr"))
     ## Dogra script (Dogr).
-const GunjalaGondi*: Script = scriptTag('G', 'o', 'n', 'g')
+const GunjalaGondi*: Script = Script(tagFromStr("Gong"))
     ## Gunjala Gondi script (Gong).
-const HanifiRohingya*: Script = scriptTag('R', 'o', 'h', 'g')
+const HanifiRohingya*: Script = Script(tagFromStr("Rohg"))
     ## Hanifi Rohingya script (Rohg).
-const Makasar*: Script = scriptTag('M', 'a', 'k', 'a')
+const Makasar*: Script = Script(tagFromStr("Maka"))
     ## Makasar script (Maka).
-const Medefaidrin*: Script = scriptTag('M', 'e', 'd', 'f')
+const Medefaidrin*: Script = Script(tagFromStr("Medf"))
     ## Medefaidrin script (Medf).
-const OldSogdian*: Script = scriptTag('S', 'o', 'g', 'o')
+const OldSogdian*: Script = Script(tagFromStr("Sogo"))
     ## Old Sogdian script (Sogo).
-const Sogdian*: Script = scriptTag('S', 'o', 'g', 'd')
+const Sogdian*: Script = Script(tagFromStr("Sogd"))
     ## Sogdian script (Sogd).
-const Elymaic*: Script = scriptTag('E', 'l', 'y', 'm')
+const Elymaic*: Script = Script(tagFromStr("Elym"))
     ## Elymaic script (Elym).
-const Nandinagari*: Script = scriptTag('N', 'a', 'n', 'd')
+const Nandinagari*: Script = Script(tagFromStr("Nand"))
     ## Nandinagari script (Nand).
-const NyiakengPuachueHmong*: Script = scriptTag('H', 'm', 'n', 'p')
+const NyiakengPuachueHmong*: Script = Script(tagFromStr("Hmnp"))
     ## Nyiakeng Puachue Hmong script (Hmnp).
-const Wancho*: Script = scriptTag('W', 'c', 'h', 'o')
+const Wancho*: Script = Script(tagFromStr("Wcho"))
     ## Wancho script (Wcho).
-const Chorasmian*: Script = scriptTag('C', 'h', 'r', 's')
+const Chorasmian*: Script = Script(tagFromStr("Chrs"))
     ## Chorasmian script (Chrs).
-const DivesAkuru*: Script = scriptTag('D', 'i', 'a', 'k')
+const DivesAkuru*: Script = Script(tagFromStr("Diak"))
     ## Dives Akuru script (Diak).
-const KhitanSmallScript*: Script = scriptTag('K', 'i', 't', 's')
+const KhitanSmallScript*: Script = Script(tagFromStr("Kits"))
     ## Khitan Small Script script (Kits).
-const Yezidi*: Script = scriptTag('Y', 'e', 'z', 'i')
+const Yezidi*: Script = Script(tagFromStr("Yezi"))
     ## Yezidi script (Yezi).
-const CyproMinoan*: Script = scriptTag('C', 'p', 'm', 'n')
+const CyproMinoan*: Script = Script(tagFromStr("Cpmn"))
     ## Cypro Minoan script (Cpmn).
-const OldUyghur*: Script = scriptTag('O', 'u', 'g', 'r')
+const OldUyghur*: Script = Script(tagFromStr("Ougr"))
     ## Old Uyghur script (Ougr).
-const Tangsa*: Script = scriptTag('T', 'n', 's', 'a')
+const Tangsa*: Script = Script(tagFromStr("Tnsa"))
     ## Tangsa script (Tnsa).
-const Toto*: Script = scriptTag('T', 'o', 't', 'o')
+const Toto*: Script = Script(tagFromStr("Toto"))
     ## Toto script (Toto).
-const Vithkuqi*: Script = scriptTag('V', 'i', 't', 'h')
+const Vithkuqi*: Script = Script(tagFromStr("Vith"))
     ## Vithkuqi script (Vith).
-const Kawi*: Script = scriptTag('K', 'a', 'w', 'i')
+const Kawi*: Script = Script(tagFromStr("Kawi"))
     ## Kawi script (Kawi).
-const NagMundari*: Script = scriptTag('N', 'a', 'g', 'm')
+const NagMundari*: Script = Script(tagFromStr("Nagm"))
     ## Nag Mundari script (Nagm).
-const Garay*: Script = scriptTag('G', 'a', 'r', 'a')
+const Garay*: Script = Script(tagFromStr("Gara"))
     ## Garay script (Gara).
-const GurungKhema*: Script = scriptTag('G', 'u', 'k', 'h')
+const GurungKhema*: Script = Script(tagFromStr("Gukh"))
     ## Gurung Khema script (Gukh).
-const KiratRai*: Script = scriptTag('K', 'r', 'a', 'i')
+const KiratRai*: Script = Script(tagFromStr("Krai"))
     ## Kirat Rai script (Krai).
-const OlOnal*: Script = scriptTag('O', 'n', 'a', 'o')
+const OlOnal*: Script = Script(tagFromStr("Onao"))
     ## Ol Onal script (Onao).
-const Sunuwar*: Script = scriptTag('S', 'u', 'n', 'u')
+const Sunuwar*: Script = Script(tagFromStr("Sunu"))
     ## Sunuwar script (Sunu).
-const Todhri*: Script = scriptTag('T', 'o', 'd', 'r')
+const Todhri*: Script = Script(tagFromStr("Todr"))
     ## Todhri script (Todr).
-const TuluTigalari*: Script = scriptTag('T', 'u', 't', 'g')
+const TuluTigalari*: Script = Script(tagFromStr("Tutg"))
     ## Tulu Tigalari script (Tutg).
-const BeriaErfe*: Script = scriptTag('B', 'e', 'r', 'f')
+const BeriaErfe*: Script = Script(tagFromStr("Berf"))
     ## Beria Erfe script (Berf).
-const Sidetic*: Script = scriptTag('S', 'i', 'd', 't')
+const Sidetic*: Script = Script(tagFromStr("Sidt"))
     ## Sidetic script (Sidt).
-const TaiYo*: Script = scriptTag('T', 'a', 'y', 'o')
+const TaiYo*: Script = Script(tagFromStr("Tayo"))
     ## Tai Yo script (Tayo).
-const TolongSiki*: Script = scriptTag('T', 'o', 'l', 's')
+const TolongSiki*: Script = Script(tagFromStr("Tols"))
     ## Tolong Siki script (Tols).
-const Jurchen*: Script = scriptTag('J', 'u', 'r', 'c')
+const Jurchen*: Script = Script(tagFromStr("Jurc"))
     ## Jurchen script (Jurc).
-const ProtoCuneiform*: Script = scriptTag('P', 'c', 'u', 'n')
+const ProtoCuneiform*: Script = Script(tagFromStr("Pcun"))
     ## Proto Cuneiform script (Pcun).
-const Seal*: Script = scriptTag('S', 'e', 'a', 'l')
+const Seal*: Script = Script(tagFromStr("Seal"))
     ## Seal script (Seal).
-const Math*: Script = scriptTag('Z', 'm', 't', 'h')
+const Math*: Script = Script(tagFromStr("Zmth"))
     ## Math script (Zmth).
-const MyanmarZawgyi*: Script = scriptTag('Q', 'a', 'a', 'g')
+const MyanmarZawgyi*: Script = Script(tagFromStr("Qaag"))
     ## Myanmar Zawgyi script (Qaag).
 
 proc fromIso15924Tag*(t: Tag): tuple[ok: bool, script: Script] =
