@@ -24,6 +24,7 @@ Pure Nim shaping without C bindings.
 * Arabic joining, presentation form fallback, mark reordering, RTL reversal
 * Scaled advances, extents, anchor attachment, fallback mark positioning
 * Cached glyph outlines with draw-callback iteration (move/line/quadratic/cubic/close)
+* Hinted outlines at a pixel size: TrueType bytecode interpreter with automatic-hinter fallback
 * Differential conformance against hb-shape across Latin, Arabic, CJK, emoji, and control characters
 
 ## Examples
