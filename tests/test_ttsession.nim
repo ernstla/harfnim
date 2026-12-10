@@ -458,3 +458,39 @@ test "helvetica smoke: light hinting fits only the vertical axis":
         check hb.xMax == rb.xMax
         check hb.yMax mod 64 == 0
         check hb.yMin mod 64 == 0
+
+proc hintOnThread(
+    args: tuple[data: seq[uint8], expected: seq[DrawOp], ok: ptr bool]
+) {.thread.} =
+  # Each thread owns its font; the hint caches are per thread. The cast
+  # covers only the draw callback type, which carries no gcsafe effect.
+  {.cast(gcsafe).}:
+    let f = newShaperFont(parseFont(args.data))
+    var same = true
+    for _ in 0 ..< 50:
+      var ops: seq[DrawOp]
+      let o = drawHintedGlyph(
+        f,
+        newGlyphId(1),
+        20.0,
+        proc(op: DrawOp) =
+          ops.add(op),
+        smoothTarget(smNormal),
+      )
+      if o != hoInterpreter or ops != args.expected:
+        same = false
+    args.ok[] = same
+
+test "drawHintedGlyph hints on several threads at once":
+  let data = buildHintedFont(@[byte 0xB0, 4, 0xB0, 3, 0x8E])
+  let expected =
+    collectOps(shaperFor(data), 1, 20.0, target = smoothTarget(smNormal)).ops
+  var
+    workers:
+      array[4, Thread[tuple[data: seq[uint8], expected: seq[DrawOp], ok: ptr bool]]]
+    results: array[4, bool]
+  for i in 0 ..< workers.len:
+    createThread(workers[i], hintOnThread, (data, expected, addr results[i]))
+  joinThreads(workers)
+  for r in results:
+    check r

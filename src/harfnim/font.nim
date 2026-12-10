@@ -1,3 +1,4 @@
+import std/atomics
 import std/options
 
 import ./buildmode
@@ -83,11 +84,12 @@ type
     # TODO: FontFuncs overrides (custom nominal/metrics callbacks)
     # TODO: cmap cache
 
-var shaperTagCounter = 1
+var shaperTagCounter: Atomic[int]
+  # Shared by every thread so fonts made on different threads never
+  # share a tag, which keys the hinting caches.
 
 proc nextShaperTag(): int {.inline.} =
-  result = shaperTagCounter
-  inc shaperTagCounter
+  shaperTagCounter.fetchAdd(1) + 1
 
 when uncheckedShaping:
   {.pop.}

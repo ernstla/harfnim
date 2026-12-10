@@ -22,7 +22,8 @@ type
     metrics: UnscaledStyleMetrics
     valid: bool
 
-var metricCache = initTable[int, CachedMetrics]()
+var metricCache {.threadvar.}: Table[int, CachedMetrics]
+  # Per thread: callers may hint on several threads at once.
 
 proc sameCoords(a, b: seq[float32]): bool =
   if a.len != b.len:

@@ -81,8 +81,10 @@ type
     stackCap*: int
     tables*: BytecodeTables
 
-var tablesCache = initTable[int, BytecodeTables]()
-var sessionCache = initTable[string, TtSession]()
+var tablesCache {.threadvar.}: Table[int, BytecodeTables]
+var sessionCache {.threadvar.}: Table[string, TtSession]
+  # Per thread: interpreter sessions carry mutable state, and callers
+  # may hint on several threads at once.
 
 proc cachedTables*(f: ShaperFont): tuple[ok: bool, t: BytecodeTables] =
   ## Bytecode tables parsed once per shaper (copies `fpgm`/`prep`/cvt
