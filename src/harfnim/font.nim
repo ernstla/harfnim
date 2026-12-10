@@ -55,8 +55,7 @@ type
     ## Parsed morx table, if present.
     featDone*: bool
     ## True once feat parsing was attempted.
-    feat*: Option[seq[FeatEntry]]
-    ## Parsed feat feature entries.
+    feat*: Option[seq[FeatEntry]] ## Parsed feat feature entries.
 
   ShaperFont* = ref object
     ## Shaper handle over a parsed font (HarfBuzz `hb_font_t` equivalent).
@@ -102,7 +101,8 @@ proc readGlyphClasses(font: SfntFont): Option[ClassDef] =
   let classOffset = int(readU16(font.bytes, gdef.offset + 4))
   if classOffset >= 12:
     let classes = parseClassDef(
-      font.bytes.toOpenArray(gdef.offset, gdef.offset + gdef.len - 1), classOffset)
+      font.bytes.toOpenArray(gdef.offset, gdef.offset + gdef.len - 1), classOffset
+    )
     if not classes.isNone:
       return some(classes)
 
@@ -145,15 +145,21 @@ proc cachedGpos*(f: ShaperFont): Option[GposData] =
     f.layout.gposDone = true
   f.layout.gpos
 
-proc preparedFor*(font: ShaperFont, tags: LayoutTags, features: openArray[Feature],
-    preferred: CompiledLayout = nil): CompiledLayout =
+proc preparedFor*(
+    font: ShaperFont,
+    tags: LayoutTags,
+    features: openArray[Feature],
+    preferred: CompiledLayout = nil,
+): CompiledLayout =
   let gsub = font.cachedGsub()
   let gpos = font.cachedGpos()
-  if preferred.matches(gsub, gpos, tags, features): return preferred
+  if preferred.matches(gsub, gpos, tags, features):
+    return preferred
   if font.layout != nil and font.layout.compiled.matches(gsub, gpos, tags, features):
     return font.layout.compiled
   result = compileLayout(gsub, gpos, tags, features)
-  if font.layout != nil: font.layout.compiled = result
+  if font.layout != nil:
+    font.layout.compiled = result
 
 proc cachedKern*(f: ShaperFont): lent Option[KernData] =
   ## Like `cachedGsub` for the legacy `kern` table (parsed only when a
@@ -204,8 +210,9 @@ proc setScaleSeparate*(f: var ShaperFont, xScale, yScale: int32) {.inline.} =
   ## Sets separate horizontal and vertical scales.
   f.scale = newScale(xScale, yScale, int32(f.unitsPerEm))
 
-proc setVariations*(f: var ShaperFont,
-    vars: openArray[tuple[tag: uint32, value: float32]]) =
+proc setVariations*(
+    f: var ShaperFont, vars: openArray[tuple[tag: uint32, value: float32]]
+) =
   ## Sets the variation location from user-space axis values. Unknown
   ## tags are ignored; unspecified axes reset to default. Cached
   ## outlines are keyed by glyph only, so the cache is replaced to
@@ -222,8 +229,7 @@ proc nominalGlyph*(f: ShaperFont, cp: uint32): Option[GlyphId] {.inline.} =
   ## Maps a codepoint to its nominal glyph.
   f.font.mapUnicode(cp)
 
-proc nominalGlyphs*(f: ShaperFont, infos: var seq[GlyphInfo], first,
-    last: int): int =
+proc nominalGlyphs*(f: ShaperFont, infos: var seq[GlyphInfo], first, last: int): int =
   ## Maps a range of codepoints, returning the mapped count.
   result = 0
   for i in first ..< last:
@@ -235,33 +241,33 @@ proc nominalGlyphs*(f: ShaperFont, infos: var seq[GlyphInfo], first,
     infos[i].setNormalizerGlyphIndex(gid.get.value)
     inc result
 
-proc variationGlyph*(f: ShaperFont, base, selector: uint32): Option[GlyphId] {.inline.} =
+proc variationGlyph*(
+    f: ShaperFont, base, selector: uint32
+): Option[GlyphId] {.inline.} =
   ## Maps a base plus variation selector pair.
   f.font.mapUnicodeVariant(base, selector)
 
 proc hAdvance*(f: ShaperFont, gid: GlyphId): int32 {.inline.} =
   ## Scaled horizontal advance with variation deltas.
-  let base = f.font.hAdvance(gid.value) +
-    f.font.hAdvanceDelta(gid.value, f.varCoords)
+  let base = f.font.hAdvance(gid.value) + f.font.hAdvanceDelta(gid.value, f.varCoords)
   f.scale.clampXAdvance(f.scale.scaleX(base))
 
 proc vAdvance*(f: ShaperFont, gid: GlyphId): int32 =
   ## Scaled vertical advance with variation deltas.
-  let base = f.font.vAdvance(gid.value) +
-    f.font.vAdvanceDelta(gid.value, f.varCoords)
+  let base = f.font.vAdvance(gid.value) + f.font.vAdvanceDelta(gid.value, f.varCoords)
   let v = f.scale.clampYAdvance(f.scale.scaleY(base))
-  if v == low(int32): high(int32) else: -v
+  if v == low(int32):
+    high(int32)
+  else:
+    -v
 
 proc hMetrics*(f: ShaperFont): tuple[ascender, descender, lineGap: int32] =
   ## Scaled horizontal metrics with MVAR deltas at the variation
   ## location.
   let c = f.varCoords
-  let asc = f.font.hheaAscender() +
-    f.font.mvarDelta(tagFromStr("hasc").toU32(), c)
-  let desc = f.font.hheaDescender() +
-    f.font.mvarDelta(tagFromStr("hdsc").toU32(), c)
-  let gap = f.font.hheaLineGap() +
-    f.font.mvarDelta(tagFromStr("hlgp").toU32(), c)
+  let asc = f.font.hheaAscender() + f.font.mvarDelta(tagFromStr("hasc").toU32(), c)
+  let desc = f.font.hheaDescender() + f.font.mvarDelta(tagFromStr("hdsc").toU32(), c)
+  let gap = f.font.hheaLineGap() + f.font.mvarDelta(tagFromStr("hlgp").toU32(), c)
   (f.scale.scaleY(asc), f.scale.scaleY(desc), f.scale.scaleY(gap))
 
 proc vMetrics*(f: ShaperFont): tuple[ascender, descender, lineGap: int32] =
@@ -269,16 +275,12 @@ proc vMetrics*(f: ShaperFont): tuple[ascender, descender, lineGap: int32] =
   if not f.font.hasVMetrics:
     return (0i32, 0i32, 0i32)
   let c = f.varCoords
-  let asc = f.font.vheaAscender() +
-    f.font.mvarDelta(tagFromStr("vasc").toU32(), c)
-  let desc = f.font.vheaDescender() +
-    f.font.mvarDelta(tagFromStr("vdsc").toU32(), c)
-  let gap = f.font.vheaLineGap() +
-    f.font.mvarDelta(tagFromStr("vlgp").toU32(), c)
+  let asc = f.font.vheaAscender() + f.font.mvarDelta(tagFromStr("vasc").toU32(), c)
+  let desc = f.font.vheaDescender() + f.font.mvarDelta(tagFromStr("vdsc").toU32(), c)
+  let gap = f.font.vheaLineGap() + f.font.mvarDelta(tagFromStr("vlgp").toU32(), c)
   (f.scale.scaleY(asc), f.scale.scaleY(desc), f.scale.scaleY(gap))
 
-proc drawGlyph*(f: ShaperFont, gid: GlyphId,
-    cb: proc(op: DrawOp) {.closure.}): bool =
+proc drawGlyph*(f: ShaperFont, gid: GlyphId, cb: proc(op: DrawOp) {.closure.}): bool =
   ## Cached outline emission. Hits replay the stored outline; misses
   ## decode once and store the result (including failures). The cache
   ## lives behind a ref so it works through value copies of the font.
@@ -289,12 +291,19 @@ proc drawGlyph*(f: ShaperFont, gid: GlyphId,
     replayOutline(v.get, cb)
     return true
   var b = OutlineBuilder()
-  let ok = b.collectInto(proc(
-      c: proc(op: DrawOp) {.closure.}): bool =
-    f.font.drawGlyph(gid.value, c, f.varCoords))
+  let ok = b.collectInto(
+    proc(c: proc(op: DrawOp) {.closure.}): bool =
+      f.font.drawGlyph(gid.value, c, f.varCoords)
+  )
   let o = b.finish()
-  cacheStore(f.outlineCache, gid.value,
-    if ok: some(o) else: none(GlyphOutline))
+  cacheStore(
+    f.outlineCache,
+    gid.value,
+    if ok:
+      some(o)
+    else:
+      none(GlyphOutline),
+  )
   if not ok:
     return false
   replayOutline(o, cb)
@@ -306,15 +315,21 @@ proc glyphOutline*(f: ShaperFont, gid: GlyphId): Option[GlyphOutline] =
   if hit:
     return v
   var b = OutlineBuilder()
-  let ok = b.collectInto(proc(
-      c: proc(op: DrawOp) {.closure.}): bool =
-    f.font.drawGlyph(gid.value, c, f.varCoords))
-  let o = if ok: some(b.finish()) else: none(GlyphOutline)
+  let ok = b.collectInto(
+    proc(c: proc(op: DrawOp) {.closure.}): bool =
+      f.font.drawGlyph(gid.value, c, f.varCoords)
+  )
+  let o =
+    if ok:
+      some(b.finish())
+    else:
+      none(GlyphOutline)
   cacheStore(f.outlineCache, gid.value, o)
   o
 
-proc glyphBoundsComputedCached*(f: ShaperFont,
-    gid: GlyphId): Option[tuple[xMin, yMin, xMax, yMax: int32]] =
+proc glyphBoundsComputedCached*(
+    f: ShaperFont, gid: GlyphId
+): Option[tuple[xMin, yMin, xMax, yMax: int32]] =
   ## Outline bounds from the cache, decoding on miss.
   let o = f.glyphOutline(gid)
   if o.isNone:
@@ -334,8 +349,13 @@ proc glyphExtents*(f: ShaperFont, gid: GlyphId): Option[GlyphExtents] =
     let b = f.font.glyphBoundsUnscaled(gid.value)
     if b.isSome:
       let (xMin, yMin, xMax, yMax) = b.get
-      return some(f.scale.scaleExtents(GlyphExtents(xBearing: xMin,
-        yBearing: yMax, width: xMax - xMin, height: yMin - yMax)))
+      return some(
+        f.scale.scaleExtents(
+          GlyphExtents(
+            xBearing: xMin, yBearing: yMax, width: xMax - xMin, height: yMin - yMax
+          )
+        )
+      )
   # Header box unavailable (composite glyph or CFF outlines) or the
   # location is varied: fall back to the decoded outline bounds.
   # TODO: metric variations (HVAR/MVAR) for advances.
@@ -343,8 +363,13 @@ proc glyphExtents*(f: ShaperFont, gid: GlyphId): Option[GlyphExtents] =
   if cb.isNone:
     return none(GlyphExtents)
   let (xMin, yMin, xMax, yMax) = cb.get
-  some(f.scale.scaleExtents(GlyphExtents(xBearing: xMin, yBearing: yMax,
-    width: xMax - xMin, height: yMin - yMax)))
+  some(
+    f.scale.scaleExtents(
+      GlyphExtents(
+        xBearing: xMin, yBearing: yMax, width: xMax - xMin, height: yMin - yMax
+      )
+    )
+  )
 
 proc hasGlyph*(f: ShaperFont, cp: uint32): bool {.inline.} =
   ## True when the font maps the codepoint.
@@ -354,9 +379,9 @@ proc normalizeContextFor*(f: ShaperFont): NormalizeContext =
   ## Builds a normalize context bound to this font.
   let ff = f
   newNormalizeContext(
-    nominalGlyph = proc(cp: uint32): Option[GlyphId] = ff.nominalGlyph(cp),
-    nominalGlyphs = proc(infos: var seq[GlyphInfo], first,
-        last: int): int =
+    nominalGlyph = proc(cp: uint32): Option[GlyphId] =
+      ff.nominalGlyph(cp),
+    nominalGlyphs = proc(infos: var seq[GlyphInfo], first, last: int): int =
       ff.nominalGlyphs(infos, first, last),
     variationGlyph = proc(base, selector: uint32): Option[GlyphId] =
       ff.variationGlyph(base, selector),
