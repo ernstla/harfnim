@@ -247,6 +247,16 @@ test "gasp without gridfit disables hinting":
   let r = hintGlyphTT(f, 1, 20.0, smoothTarget(smNormal))
   check r.status == tsOff
 
+test "gasp grid-fit bit alone keeps hinting on":
+  # GASP_GRIDFIT is 0x0001 and GASP_DOGRAY 0x0002; a range with only
+  # DOGRAY set turns hinting off.
+  let fit =
+    shaperFor(buildHintedFont(@[byte 0xB0, 4, 0xB0, 3, 0x8E], gaspFlags = 0x0001u16))
+  check hintGlyphTT(fit, 1, 20.0, smoothTarget(smNormal)).status == tsOk
+  let gray =
+    shaperFor(buildHintedFont(@[byte 0xB0, 4, 0xB0, 3, 0x8E], gaspFlags = 0x0002u16))
+  check hintGlyphTT(gray, 1, 20.0, smoothTarget(smNormal)).status == tsOff
+
 test "prep instctrl bit 0 disables hinting":
   let f = shaperFor(buildHintedFont(@[byte 0xB0, 1, 0xB0, 1, 0x8E]))
   let r = hintGlyphTT(f, 1, 20.0, smoothTarget(smNormal))
