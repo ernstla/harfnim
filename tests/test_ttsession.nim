@@ -209,6 +209,16 @@ test "prep persists cvt writes and instruct control":
   check sess.cvt.vals[1] == 26
   check (sess.retained.instructControl and 4) != 0
 
+test "older interpreter sessions are evicted":
+  let font = shaperFor(buildHintedFont())
+  let tables = cachedTables(font)[1]
+  let target = smoothTarget(smLight)
+  let first = getSession(font, tables, 20.0, target)
+  check first == getSession(font, tables, 20.0, target)
+  for i in 21 .. 52:
+    discard getSession(font, tables, float64(i), target)
+  check first != getSession(font, tables, 20.0, target)
+
 test "backward compat suppresses the shift without instctrl":
   let f = shaperFor(buildHintedFont())
   let r = hintGlyphTT(f, 1, 20.0, smoothTarget(smNormal))
@@ -442,6 +452,15 @@ test "drawHintedGlyph rejects unusable pixel sizes":
     check not o.drawn
     check ops.len == 0
   check collectOps(f, 1, maxHintPpem, engine = heNone).outcome == hoUnhinted
+
+test "drawHintedGlyph reports no emitted outline for empty and missing glyphs":
+  let f = shaperFor(buildHintedFont())
+  for engine in HintEngine:
+    for gid in [0u32, uint32.high]:
+      let (outcome, ops) = collectOps(f, gid, 20.0, engine)
+      check outcome == hoMissing
+      check not outcome.drawn
+      check ops.len == 0
 
 test "helvetica smoke: light hinting fits only the vertical axis":
   # Both hinters match FreeType 2.15 cboxes for these glyphs at 13px

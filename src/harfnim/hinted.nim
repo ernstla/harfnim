@@ -28,7 +28,7 @@ type
 
   HintOutcome* = enum
     ## How `drawHintedGlyph` produced the outline.
-    hoMissing ## Nothing was drawn: bad pixel size or undecodable glyph.
+    hoMissing ## Nothing was drawn: bad pixel size or no usable glyph outline.
     hoUnhinted ## Scaled without hinting.
     hoInterpreter ## Hinted by the TrueType bytecode interpreter.
     hoAutohint ## Hinted by the automatic hinter.
@@ -120,9 +120,11 @@ proc drawUnhinted(
   proc sp(p: DrawPoint): DrawPoint =
     (scaleCoord(p.x, k), scaleCoord(p.y, k))
 
-  f.drawGlyph(
+  var emitted = false
+  let ok = f.drawGlyph(
     gid,
     proc(op: DrawOp) =
+      emitted = true
       case op.kind
       of moveTo:
         cb(DrawOp(kind: moveTo, to: sp(op.to)))
@@ -135,6 +137,7 @@ proc drawUnhinted(
       of closePath:
         cb(op),
   )
+  ok and emitted
 
 proc tryAutohint(
     f: ShaperFont,
@@ -161,7 +164,7 @@ proc drawHintedGlyph*(
   ## device pixels (divide by 64), y up, glyph origin at 0,0. Falls back
   ## to the unhinted outline when the chosen hinter declines the glyph
   ## or size; returns `hoMissing` without drawing for a pixel size
-  ## outside (0, `maxHintPpem`] or a glyph that cannot be decoded.
+  ## outside (0, `maxHintPpem`] or a glyph without a usable outline.
   if f.isNil or not (ppem > 0.0 and ppem <= maxHintPpem):
     return hoMissing
   case engine
@@ -174,9 +177,13 @@ proc drawHintedGlyph*(
     let r = hintGlyphTT(f, gid.value, ppem, target)
     case r.status
     of tsOk:
+      var emitted = false
       for c in r.contours:
-        emitTrueTypeContour(c.pts, cb)
-      return hoInterpreter
+        if c.pts.len > 0:
+          emitTrueTypeContour(c.pts, cb)
+          emitted = true
+      if emitted:
+        return hoInterpreter
     of tsOff:
       discard
     of tsNone:

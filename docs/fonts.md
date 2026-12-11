@@ -88,7 +88,7 @@ if outcome.drawn:
   work. Pass `smNormal`, `smLcd` or `monoTarget()` for other targets.
 * A size the font's `gasp` or `prep` excludes from hinting, or a glyph
   the hinter declines, is drawn unhinted at the same scale
-  (`hoUnhinted`). A pixel size outside (0, `maxHintPpem`] or an
-  undecodable glyph draws nothing (`hoMissing`).
+  (`hoUnhinted`). A pixel size outside (0, `maxHintPpem`] or a glyph
+  without a usable outline draws nothing (`hoMissing`).
 * Interpreter and autohinter output match FreeType's light-target
   outlines for the Helvetica glyphs tested in `tests/test_ttsession.nim`.

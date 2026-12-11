@@ -1108,7 +1108,7 @@ proc cachedGlyphOffsets*(f: SfntFont): tuple[ok: bool, starts, ends: seq[int]] =
   (cache.ok, cache.starts, cache.ends)
 
 proc glyphDataRange(cache: LocaCache, gid: uint32): tuple[ok: bool, off, len: int] =
-  if not cache.ok or int(gid) >= cache.starts.len:
+  if not cache.ok or gid >= uint32(cache.starts.len):
     return (false, 0, 0)
   let s = cache.starts[int(gid)]
   let e = cache.ends[int(gid)]
