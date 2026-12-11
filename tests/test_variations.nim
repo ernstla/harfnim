@@ -539,7 +539,7 @@ test "interpreter outlines follow variation changes at the same size":
     font.setVariations([(wghtTag(), weight)])
     var highY = int32.low
     let collect = proc(op: DrawOp) =
-      if op.kind in {moveTo, lineTo}:
+      if op.kind in {DrawOpKind.moveTo, DrawOpKind.lineTo}:
         highY = max(highY, op.to.y)
     check font.drawHintedGlyph(newGlyphId(1), 20.0, collect) == hoInterpreter
     check highY == top
