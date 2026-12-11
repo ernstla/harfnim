@@ -41,13 +41,11 @@ import ../buffer
 
 type
   TtStatus* = enum
-    tsNone
-      ## Font carries no TrueType bytecode; nvg should autohint.
+    tsNone ## Font carries no TrueType bytecode; nvg should autohint.
     tsOff
       ## Bytecode present but disabled for this size by the `prep`
       ## program (INSTCTRL bit 0) or `gasp`; nvg should emit raw.
-    tsOk
-      ## Interpreter ran; contours hold hinted 26.6 y-up points.
+    tsOk ## Interpreter ran; contours hold hinted 26.6 y-up points.
 
   TtDropout* = enum
     tdIgnore
@@ -62,8 +60,7 @@ type
     dropout*: TtDropout
     isComposite*: bool
 
-  TtSession* = ref object
-    ## Post-`prep` interpreter state for one (font, ppem, target).
+  TtSession* = ref object ## Post-`prep` interpreter state for one (font, ppem, target).
     valid*: bool
     font*: ShaperFont
     varCoords*: seq[float32]
@@ -81,19 +78,34 @@ type
     stackCap*: int
     tables*: BytecodeTables
 
-var tablesCache = initTable[int, BytecodeTables]()
-var sessionCache = initTable[string, TtSession]()
+const
+  maxCachedBytecodeFonts = 16
+  maxCachedSessions = 8
+
+# Cache interpreter state per thread. Bound both caches so a long-lived
+# renderer cannot retain every font and size it has drawn.
+var tablesCache {.threadvar.}: OrderedTable[int, BytecodeTables]
+var sessionCache {.threadvar.}: OrderedTable[string, TtSession]
+
+proc cacheInsert[K, V](cache: var OrderedTable[K, V], key: K, value: V, capacity: int) =
+  if cache.len == capacity and not cache.hasKey(key):
+    var oldest: K
+    for cachedKey in cache.keys:
+      oldest = cachedKey
+      break
+    cache.del(oldest)
+  cache[key] = value
 
 proc cachedTables*(f: ShaperFont): tuple[ok: bool, t: BytecodeTables] =
-  ## Bytecode tables parsed once per shaper (copies `fpgm`/`prep`/cvt
-  ## bytes; the interpreter never aliases mutable program state).
+  ## Caches the parsed bytecode tables by shaper. It copies `fpgm`, `prep`
+  ## and CVT data so the interpreter never aliases mutable program state.
   let key = f.ttTag
   if tablesCache.hasKey(key):
     let t = tablesCache[key]
     return (t.present, t)
   let (ok, t) = loadBytecodeTables(f)
   if ok:
-    tablesCache[key] = t
+    tablesCache.cacheInsert(key, t, maxCachedBytecodeFonts)
     return (t.present, t)
   (false, BytecodeTables())
 
@@ -101,12 +113,10 @@ proc targetTag(t: Target): string =
   if t.isMono:
     "m"
   else:
-    "s" & $ord(t.mode) &
-      (if t.symmetricRendering: "y" else: "n") &
+    "s" & $ord(t.mode) & (if t.symmetricRendering: "y" else: "n") &
       (if t.preserveLinearMetrics: "y" else: "n")
 
-proc dropoutFromScan*(scanControl: bool,
-    scanType: int32): TtDropout =
+proc dropoutFromScan*(scanControl: bool, scanType: int32): TtDropout =
   ## Maps retained scan state to dropout control (ports skrifa
   ## `dropout::from_scan_state`, itself FreeType `ttgload.c`).
   if not scanControl:
@@ -118,17 +128,15 @@ proc dropoutFromScan*(scanControl: bool,
   of 5: tdSmart
   else: tdIgnore
 
-proc glyphProgram*(f: SfntFont,
-    gid: uint32): tuple[composite: bool, code: seq[uint8]] =
+proc glyphProgram*(f: SfntFont, gid: uint32): tuple[composite: bool, code: seq[uint8]] =
   ## Raw hinting bytecode for one glyph plus whether it is a composite
-  ## (composites carry no instructions of their own, per the `glyf`
-  ## spec). Bounds-checked; malformed records yield empty code.
-  let (ok, starts, ends) = cachedGlyphOffsets(f)
-  if not ok or int(gid) >= starts.len:
+  ## (use `parseComposite` for composite instructions). Bounds-checked;
+  ## malformed records yield empty code.
+  let (ok, s, len) = f.glyphDataRange(gid)
+  if not ok or len < 10:
     return (false, @[])
-  let s = starts[int(gid)]
-  let e = ends[int(gid)]
-  if e - s < 10 or s < 0 or e > f.bytes.len:
+  let e = s + len
+  if s < 0 or e > f.bytes.len:
     return (false, @[])
   let nc = int(readI16(f.bytes, s))
   if nc < 0:
@@ -157,32 +165,27 @@ proc toGlyphOutline*(cs: seq[TTContour]): GlyphOutline =
       oc.points.add(OutlinePoint(x: p.x, y: p.y, onCurve: p.onCurve))
     result.contours.add(oc)
 
-type
-  TtComp* = object
-    ## One composite component (parsed record, font units).
-    gid*: uint32
-    a*, b*, c*, d*: int32
-      ## 2.16 transform (f2dot14 bits * 4), identity default.
-    e*, f*: int32
-      ## Offset in font units, or matched point indices.
-    matched*: bool
-    useMyMetrics*: bool
-    roundXy*: bool
-    scaledOff*: bool
-    hasXform*: bool
+type TtComp* = object ## One composite component (parsed record, font units).
+  gid*: uint32
+  a*, b*, c*, d*: int32 ## 2.16 transform (f2dot14 bits * 4), identity default.
+  e*, f*: int32 ## Offset in font units, or matched point indices.
+  matched*: bool
+  useMyMetrics*: bool
+  roundXy*: bool
+  scaledOff*: bool
+  hasXform*: bool
 
-proc parseComposite*(f: SfntFont,
-    gid: uint32): tuple[ok: bool, comps: seq[TtComp],
-    code: seq[uint8]] =
+proc parseComposite*(
+    f: SfntFont, gid: uint32
+): tuple[ok: bool, comps: seq[TtComp], code: seq[uint8]] =
   ## Parses a composite record: components plus the trailing
   ## WE_HAVE_INSTRUCTIONS program (empty when absent). Bounds-checked;
   ## malformed records report `ok = false`.
-  let (ok, starts, ends) = cachedGlyphOffsets(f)
-  if not ok or int(gid) >= starts.len:
+  let (ok, s, len) = f.glyphDataRange(gid)
+  if not ok or len < 10:
     return (false, @[], @[])
-  let s = starts[int(gid)]
-  let e = ends[int(gid)]
-  if e - s < 10 or readI16(f.bytes, s) >= 0:
+  let e = s + len
+  if s < 0 or e > f.bytes.len or readI16(f.bytes, s) >= 0:
     return (false, @[], @[])
   var pos = s + 10
   var comps: seq[TtComp] = @[]
@@ -195,8 +198,7 @@ proc parseComposite*(f: SfntFont,
     lastFlags = flags
     let cg = readU16(f.bytes, pos)
     pos += 2
-    var c = TtComp(gid: uint32(cg), a: 0x40000i32, b: 0i32,
-      c: 0i32, d: 0x40000i32)
+    var c = TtComp(gid: uint32(cg), a: 0x40000i32, b: 0i32, c: 0i32, d: 0x40000i32)
     if (flags and 1) != 0:
       if pos + 4 > e:
         return (false, @[], @[])
@@ -273,29 +275,29 @@ proc dupInts(s: seq[int32]): seq[int32] =
     result[i] = s[i]
 
 proc dupZone(z: TtZone): TtZone =
-  result = TtZone(pts: newSeq[zone.TtPoint](z.pts.len),
-    contours: newSeq[int](z.contours.len))
+  result =
+    TtZone(pts: newSeq[zone.TtPoint](z.pts.len), contours: newSeq[int](z.contours.len))
   for i in 0 ..< z.pts.len:
     result.pts[i] = z.pts[i]
   for i in 0 ..< z.contours.len:
     result.contours[i] = z.contours[i]
 
-proc runGlyphProg*(sess: TtSession, code: seq[uint8],
-    zone: TtZone, isComposite: bool): tuple[zone: TtZone,
-    dropout: TtDropout] =
+proc runGlyphProg*(
+    sess: TtSession, code: seq[uint8], zone: TtZone, isComposite: bool
+): tuple[zone: TtZone, dropout: TtDropout] =
   ## Runs one glyph program against per-glyph scratch state (fresh
   ## stack, deep-copied CVT/storage/twilight so runs never leak into
   ## the session or each other, mirroring skrifa `CowSlice`
   ## semantics). Faults keep partial points (FreeType behavior).
   var e = TtEngine(
-    prog: newProgramState(sess.tables.fpgm, sess.tables.prep, code,
-      tpGlyph),
+    prog: newProgramState(sess.tables.fpgm, sess.tables.prep, code, tpGlyph),
     gfx: defaultGraphics(sess.xScale, sess.ppem, sess.target),
     funcs: sess.funcs,
     instrs: sess.instrs,
     cvt: TtCvt(vals: dupInts(sess.cvt.vals)),
     stor: TtStorage(vals: dupInts(sess.storage.vals)),
-    stack: newValueStack(sess.stackCap, false))
+    stack: newValueStack(sess.stackCap, false),
+  )
   e.gfx.retained = sess.retained
   e.gfx.isComposite = isComposite
   e.zones[0] = dupZone(sess.twilight)
@@ -304,18 +306,20 @@ proc runGlyphProg*(sess: TtSession, code: seq[uint8],
     e.runProgram(tpGlyph, false)
   except TtError:
     discard
-  (e.zones[1], dropoutFromScan(e.gfx.retained.scanControl,
-    e.gfx.retained.scanType))
+  (e.zones[1], dropoutFromScan(e.gfx.retained.scanControl, e.gfx.retained.scanType))
 
 proc extractContours*(gz: TtZone): seq[HintedContour] =
   ## Repacks a hinted zone (phantoms excluded) into outlines.
   let n = gz.pts.len - phantomCount
   result = newSeq[HintedContour](gz.contours.len)
   for ci in 0 ..< gz.contours.len:
-    let s = if ci == 0: 0 else: gz.contours[ci - 1] + 1
+    let s =
+      if ci == 0:
+        0
+      else:
+        gz.contours[ci - 1] + 1
     let stop = gz.contours[ci]
-    var pts = newSeq[tuple[x, y: int32, onCurve: bool]](
-      max(0, stop - s + 1))
+    var pts = newSeq[tuple[x, y: int32, onCurve: bool]](max(0, stop - s + 1))
     var k = 0
     for ix in s .. stop:
       if ix >= 0 and ix < n:
@@ -324,9 +328,9 @@ proc extractContours*(gz: TtZone): seq[HintedContour] =
     pts.setLen(k)
     result[ci] = HintedContour(pts: pts)
 
-proc hintSimple*(sess: TtSession, gid: uint32,
-    code: seq[uint8]): tuple[ok: bool,
-    contours: seq[HintedContour], dropout: TtDropout] =
+proc hintSimple*(
+    sess: TtSession, gid: uint32, code: seq[uint8]
+): tuple[ok: bool, contours: seq[HintedContour], dropout: TtDropout] =
   ## Hints a simple glyph: scaled zone, program, repack.
   let rc = sess.font.font.rawGlyphContours(gid, sess.varCoords)
   if rc.isNone:
@@ -336,9 +340,15 @@ proc hintSimple*(sess: TtSession, gid: uint32,
     return (true, @[], tdIgnore)
   let yMax = outlineYMax(g)
   let (tyAsc, tyDesc) = sess.font.font.os2TypoMetrics()
-  let z = buildZone(g, sess.xScale, sess.xScale,
-    sess.font.font.hSideBearing(gid), sess.font.font.hAdvance(gid),
-    tyAsc - yMax, tyAsc - tyDesc)
+  let z = buildZone(
+    g,
+    sess.xScale,
+    sess.xScale,
+    sess.font.font.hSideBearing(gid),
+    sess.font.font.hAdvance(gid),
+    tyAsc - yMax,
+    tyAsc - tyDesc,
+  )
   let (gz, dropout) = runGlyphProg(sess, code, z, false)
   (true, extractContours(gz), dropout)
 
@@ -348,19 +358,23 @@ proc hypot16(a, b, c, d: int32): tuple[x, y: int32] =
   proc h(u, v: int32): int32 =
     let au = abs(u)
     let av = abs(v)
-    if au > av: au + ((3 * av) shr 3)
-    else: av + ((3 * au) shr 3)
+    if au > av:
+      au + ((3 * av) shr 3)
+    else:
+      av + ((3 * au) shr 3)
+
   # Inputs are 2.16 matrix entries; work in 64 bit to be safe.
   let hx = h(a, b)
   let hy = h(c, d)
   (hx, hy)
 
-proc hintComposite*(sess: TtSession, gid: uint32,
-    comps: seq[TtComp], code: seq[uint8],
-    depth: int = 0): TtHintResult
+proc hintComposite*(
+  sess: TtSession, gid: uint32, comps: seq[TtComp], code: seq[uint8], depth: int = 0
+): TtHintResult
 
-proc hintComponent(sess: TtSession, gid: uint32,
-    depth: int): seq[tuple[x, y: int32, onCurve: bool]] =
+proc hintComponent(
+    sess: TtSession, gid: uint32, depth: int
+): seq[tuple[x, y: int32, onCurve: bool]] =
   ## Hints one component glyph into device-space points, recursing
   ## through nested composites. Returns flattened points.
   result = @[]
@@ -383,9 +397,9 @@ proc hintComponent(sess: TtSession, gid: uint32,
     for p in c.pts:
       result.add(p)
 
-proc hintComposite*(sess: TtSession, gid: uint32,
-    comps: seq[TtComp], code: seq[uint8],
-    depth = 0): TtHintResult =
+proc hintComposite*(
+    sess: TtSession, gid: uint32, comps: seq[TtComp], code: seq[uint8], depth = 0
+): TtHintResult =
   ## Hints a composite by hinting each component separately (fresh
   ## scratch state per component, as FreeType's scaler loads hinted
   ## components) then assembling with transforms and offsets.
@@ -412,8 +426,9 @@ proc hintComposite*(sess: TtSession, gid: uint32,
       # Self-reference guard (malformed fonts): unhinted, scaled.
       for cc in rc.get:
         for p in cc:
-          subPts.add((fixedMul(p.x, sess.xScale),
-            fixedMul(p.y, sess.xScale), p.onCurve))
+          subPts.add(
+            (fixedMul(p.x, sess.xScale), fixedMul(p.y, sess.xScale), p.onCurve)
+          )
     else:
       let flat = sess.hintComponent(c.gid, depth + 1)
       var k = 0
@@ -474,8 +489,11 @@ proc hintComposite*(sess: TtSession, gid: uint32,
   # convention for composites), original = current.
   var z = TtZone()
   for p in accPts:
-    z.pts.add(zone.TtPoint(ux: p.x, uy: p.y, x: p.x, y: p.y,
-      ox: p.x, oy: p.y, onCurve: p.onCurve))
+    z.pts.add(
+      zone.TtPoint(
+        ux: p.x, uy: p.y, x: p.x, y: p.y, ox: p.x, oy: p.y, onCurve: p.onCurve
+      )
+    )
   for e2 in accContours:
     z.contours.add(e2)
   # Phantoms from assembled bounds + glyph metrics (rounded to whole
@@ -502,19 +520,37 @@ proc hintComposite*(sess: TtSession, gid: uint32,
   for i in 0 ..< phantomCount:
     let x = fixedMul(phUX[i], sess.xScale)
     let y = fixedMul(phUY[i], sess.xScale)
-    z.pts.add(zone.TtPoint(ux: ttRound(x), uy: ttRound(y),
-      x: ttRound(x), y: ttRound(y), ox: x, oy: y, onCurve: false))
+    z.pts.add(
+      zone.TtPoint(
+        ux: ttRound(x),
+        uy: ttRound(y),
+        x: ttRound(x),
+        y: ttRound(y),
+        ox: x,
+        oy: y,
+        onCurve: false,
+      )
+    )
   let (gz, dropout) = runGlyphProg(sess, code, z, true)
-  TtHintResult(status: tsOk, contours: extractContours(gz),
-    dropout: dropout, isComposite: true)
+  TtHintResult(
+    status: tsOk, contours: extractContours(gz), dropout: dropout, isComposite: true
+  )
 
-proc reconfigure*(f: ShaperFont, t: BytecodeTables, ppem,
-    xScale: int32, target: Target): TtSession =
+proc reconfigure*(
+    f: ShaperFont, t: BytecodeTables, ppem, xScale: int32, target: Target
+): TtSession =
   ## Builds a session: sized buffers, `fpgm`, then `prep` (mutations
   ## persist into the session, mirroring skrifa `reconfigure`). A
   ## faulting program yields an invalid session; callers fall back.
-  result = TtSession(valid: false, font: f, varCoords: f.varCoords,
-    ppem: ppem, xScale: xScale, target: target, tables: t)
+  result = TtSession(
+    valid: false,
+    font: f,
+    varCoords: f.varCoords,
+    ppem: ppem,
+    xScale: xScale,
+    target: target,
+    tables: t,
+  )
   let inst = setupInstance(t, xScale, ppem, target)
   var e = newEngine(inst, t.fpgm, t.prep, @[], 0, @[])
   try:
@@ -532,21 +568,20 @@ proc reconfigure*(f: ShaperFont, t: BytecodeTables, ppem,
   result.tables = t
   result.valid = true
 
-proc getSession*(f: ShaperFont, t: BytecodeTables, ppem: float64,
-    target: Target): TtSession =
-  ## Cached session for (font, device ppem, scale, target).
+proc getSession*(
+    f: ShaperFont, t: BytecodeTables, ppem: float64, target: Target
+): TtSession =
+  ## Cached session for one font, variation location, device size and target.
   let ppemI = max(1i32, int32(ppem + 0.5))
   let sc = newScale(float32(ppem), int32(f.unitsPerEm), false, target)
-  let key = $f.ttTag & "|" & $ppemI & "|" & $sc.xScale & "|" &
-    targetTag(target)
-  if sessionCache.hasKey(key):
-    return sessionCache[key]
-  let sess = reconfigure(f, t, ppemI, sc.xScale, target)
-  sessionCache[key] = sess
-  sess
+  let key = $f.ttTag & "|" & $ppemI & "|" & $sc.xScale & "|" & targetTag(target)
+  result = sessionCache.getOrDefault(key)
+  if result != nil and result.varCoords == f.varCoords:
+    return
+  result = reconfigure(f, t, ppemI, sc.xScale, target)
+  sessionCache.cacheInsert(key, result, maxCachedSessions)
 
-proc hintGlyphTT*(f: ShaperFont, gid: uint32, ppem: float64,
-    t: Target): TtHintResult =
+proc hintGlyphTT*(f: ShaperFont, gid: uint32, ppem: float64, t: Target): TtHintResult =
   ## Hints one glyph with the TrueType interpreter. `tsNone` means the
   ## font has no bytecode (nvg should autohint); `tsOff` means the
   ## font disabled hinting for this size (nvg should emit raw);
@@ -561,11 +596,10 @@ proc hintGlyphTT*(f: ShaperFont, gid: uint32, ppem: float64,
     return TtHintResult(status: tsOff)
   if (gaspBehavior(sess.tables, int(sess.ppem)) and gaspGridfit) == 0:
     return TtHintResult(status: tsOff)
-  let rc = f.font.rawGlyphContours(gid, f.varCoords)
-  if rc.isNone:
-    return TtHintResult(status: tsOk)
-  let (composite, _) = glyphProgram(f.font, gid)
+  let (composite, code) = glyphProgram(f.font, gid)
   if composite:
+    if f.font.rawGlyphContours(gid, sess.varCoords).isNone:
+      return TtHintResult(status: tsOk)
     let (ok, comps, ccode) = parseComposite(f.font, gid)
     if not ok:
       # Malformed composite record: fall back to the autohinter,
@@ -574,9 +608,7 @@ proc hintGlyphTT*(f: ShaperFont, gid: uint32, ppem: float64,
     if comps.len == 0:
       return TtHintResult(status: tsOk)
     return sess.hintComposite(gid, comps, ccode)
-  let (_, code) = glyphProgram(f.font, gid)
   let (ok, contours, dropout) = sess.hintSimple(gid, code)
   if not ok:
     return TtHintResult(status: tsOk)
-  TtHintResult(status: tsOk, contours: contours, dropout: dropout,
-    isComposite: false)
+  TtHintResult(status: tsOk, contours: contours, dropout: dropout, isComposite: false)

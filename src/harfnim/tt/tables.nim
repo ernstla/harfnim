@@ -49,10 +49,10 @@ type
     gasp*: seq[GaspRange]
 
 const
-  gaspDogray* = 0x0001u16
-    ## Grayscale/antialiased rendering for the range.
-  gaspGridfit* = 0x0002u16
-    ## Grid-fitting (hinting) for the range.
+  gaspGridfit* = 0x0001u16
+    ## Grid-fitting (hinting) for the range (OpenType `GASP_GRIDFIT`).
+  gaspDogray* = 0x0002u16
+    ## Grayscale/antialiased rendering for the range (`GASP_DOGRAY`).
   gaspSymmetricGridfit* = 0x0004u16
     ## Symmetric grid-fitting (v1 fonts).
   gaspSymmetricSmoothing* = 0x0008u16

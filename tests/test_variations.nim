@@ -423,7 +423,7 @@ proc buildGvar(axisCount: int, shared: seq[seq[float64]],
     result.add(vd)
 
 proc buildVarFontFull(numGlyphs: int, loca, glyf, fvar,
-    gvar: seq[uint8]): SfntFont =
+    gvar: seq[uint8], withBytecode = false): SfntFont =
   var head = newSeq[uint8]()
   head.putU32(0x00010000u32)
   head.putU32(0u32)
@@ -450,8 +450,12 @@ proc buildVarFontFull(numGlyphs: int, loca, glyf, fvar,
     hhea.putI16(0i16)
   hhea.putU16(uint16(numGlyphs))
   var maxp = newSeq[uint8]()
-  maxp.putU32(0x00005000u32)
+  let maxpVersion = if withBytecode: 0x00010000u32 else: 0x00005000u32
+  maxp.putU32(maxpVersion)
   maxp.putU16(uint16(numGlyphs))
+  if withBytecode:
+    for limit in [3u16, 1, 0, 0, 1, 0, 0, 0, 0, 16, 3, 0, 0]:
+      maxp.putU16(limit)
   var hmtx = newSeq[uint8]()
   for _ in 0 ..< numGlyphs:
     hmtx.putU16(500u16)
@@ -461,6 +465,8 @@ proc buildVarFontFull(numGlyphs: int, loca, glyf, fvar,
     ("cmap", buildCmap()), ("loca", loca), ("glyf", glyf),
     ("fvar", fvar), ("gvar", gvar),
   ]
+  if withBytecode:
+    tables.add(("prep", @[0xB0u8, 0, 0x21])) # PUSHB 0, POP
   var fontBytes: seq[uint8] = @[]
   fontBytes.putU32(0x00010000u32)
   fontBytes.putU16(uint16(tables.len))
@@ -481,7 +487,7 @@ proc buildVarFontFull(numGlyphs: int, loca, glyf, fvar,
     fontBytes.pad4()
   parseFont(fontBytes)
 
-proc triFont(gvar: seq[uint8]): SfntFont =
+proc triFont(gvar: seq[uint8], withBytecode = false): SfntFont =
   let tri = simpleTri()
   var glyf = newSeq[uint8](10) # gid 0 empty
   let o1 = glyf.len
@@ -491,7 +497,7 @@ proc triFont(gvar: seq[uint8]): SfntFont =
   loca.putU16(uint16(o1 div 2))
   loca.putU16(uint16(glyf.len div 2))
   let fvar = buildFvar(@[("wght", 100.0f32, 400.0f32, 900.0f32)])
-  buildVarFontFull(2, loca, glyf, fvar, gvar)
+  buildVarFontFull(2, loca, glyf, fvar, gvar, withBytecode)
 
 proc collectVar(sf: ShaperFont, gid: uint32): seq[DrawOp] =
   var ops: seq[DrawOp] = @[]
@@ -522,6 +528,21 @@ test "gvar single tuple scales with coordinate":
   sf2.setVariations([(wghtTag(), 650.0f32)])
   let ops2 = collectVar(sf2, 1)
   check ops2[2].to == (50i32, 150i32)
+
+test "interpreter outlines follow variation changes at the same size":
+  let vd = glyphVarData(@[tupHead(@[1.0], priv = true)],
+    @[], @[packPointsRun(@[0, 1, 2], false),
+      packDeltasRun(@[0i32, 0i32, 0i32]),
+      packDeltasRun(@[0i32, 0i32, 100i32])])
+  var font = newShaperFont(triFont(buildGvar(1, @[], @[@[], vd]), withBytecode = true))
+  for (weight, top) in [(400.0'f32, 128i32), (900.0'f32, 256i32), (400.0'f32, 128i32)]:
+    font.setVariations([(wghtTag(), weight)])
+    var highY = int32.low
+    let collect = proc(op: DrawOp) =
+      if op.kind in {DrawOpKind.moveTo, DrawOpKind.lineTo}:
+        highY = max(highY, op.to.y)
+    check font.drawHintedGlyph(newGlyphId(1), 20.0, collect) == hoInterpreter
+    check highY == top
 
 test "gvar intermediate region interpolates":
   let vd = glyphVarData(@[tupHead(@[0.6], @[0.2, 1.0], priv = true)],

@@ -64,3 +64,31 @@ Includes clamping helpers used by the positioning path.
   too so failures stay cheap.
 * `glyphExtents` prefers header bounds, falling back to decoded outline
   bounds for composites, CFF, and varied locations.
+
+## Hinted outlines (`src/harfnim/hinted.nim`)
+
+`drawHintedGlyph(font, gid, ppem, cb)` draws a glyph grid-fitted for a
+pixel size. Points are 26.6 fixed-point device pixels (divide by 64),
+y up, with the glyph origin at 0,0.
+
+```nim
+var ops: seq[DrawOp]
+let outcome = font.drawHintedGlyph(gid, 13.0,
+  proc(op: DrawOp) = ops.add(op))
+if outcome.drawn:
+  discard # hoInterpreter, hoAutohint or hoUnhinted
+```
+
+* `engine = heAuto` (default) runs the font's TrueType bytecode when it
+  has `fpgm` or `prep`, and the automatic hinter otherwise, as skrifa's
+  `AutoFallback` does. `heInterpreter`, `heAutohint` and `heNone` force
+  one path.
+* `target = smoothTarget(smLight)` (default) fits the vertical axis
+  only, so advances stay unhinted and fractional pen positions still
+  work. Pass `smNormal`, `smLcd` or `monoTarget()` for other targets.
+* A size the font's `gasp` or `prep` excludes from hinting, or a glyph
+  the hinter declines, is drawn unhinted at the same scale
+  (`hoUnhinted`). A pixel size outside (0, `maxHintPpem`] or a glyph
+  without a usable outline draws nothing (`hoMissing`).
+* Interpreter and autohinter output match FreeType's light-target
+  outlines for the Helvetica glyphs tested in `tests/test_ttsession.nim`.
